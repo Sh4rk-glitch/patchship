@@ -23,7 +23,7 @@ test('HTTP API serves dashboard, overview, OpenAPI diff, demo suite, and patch d
     const landRes = await fetch(`${baseUrl}/`);
     assert.equal(landRes.status, 200);
     const landHtml = await landRes.text();
-    assert.match(landHtml, /API upgrades shouldn’t break your customers\./);
+    assert.match(landHtml, /Ship breaking APIs\./);
 
     // Dashboard console HTML
     const htmlRes = await fetch(`${baseUrl}/dashboard`);

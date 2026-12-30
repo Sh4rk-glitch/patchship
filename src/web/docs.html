@@ -4,23 +4,25 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>PatchShip Documentation — Self-Maintaining APIs</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/landing.css" />
   <style>
-    .docs-layout{display:grid;grid-template-columns:230px 1fr;gap:48px;padding:44px 28px 80px;align-items:start}
-    .docs-nav{position:sticky;top:84px;display:flex;flex-direction:column;gap:6px;border-right:1px solid var(--rule);padding-right:18px}
-    .docs-nav a{color:var(--ink-2);text-decoration:none;font-size:13px;padding:5px 8px;border-left:2px solid transparent}
-    .docs-nav a:hover{color:var(--ink);border-left-color:var(--accent);background:var(--sheet-2)}
-    .docs-nav .dn-hdr{font-family:var(--mono);font-size:10px;text-transform:uppercase;letter-spacing:.1em;color:var(--ink-3);margin:14px 0 4px 8px;font-weight:700}
-    .docs-main h1{font-family:var(--serif);font-size:38px;margin:0 0 12px;letter-spacing:-.02em}
-    .docs-main h2{font-family:var(--serif);font-size:24px;margin:44px 0 10px;padding-top:16px;border-top:1px solid var(--rule)}
-    .docs-main h3{font-family:var(--mono);font-size:13px;color:var(--accent);margin:20px 0 6px}
-    .docs-main p,.docs-main li{color:var(--ink-2);font-size:14.5px;max-width:740px}
-    .docs-pre{background:#1a1917;color:#f0ede6;border:1px solid var(--ink);padding:14px 16px;font-family:var(--mono);font-size:12px;line-height:1.65;overflow-x:auto;margin:10px 0 18px}
-    .api-tbl{width:100%;border-collapse:collapse;background:var(--sheet);border:1px solid var(--ink);font-size:13px;margin:12px 0 22px}
-    .api-tbl th,.api-tbl td{padding:10px 12px;border-bottom:1px solid var(--rule);text-align:left;vertical-align:top}
-    .api-tbl th{font-family:var(--mono);font-size:10.5px;text-transform:uppercase;background:var(--sheet-2);color:var(--ink-3)}
-    .meth{font-family:var(--mono);font-size:10.5px;font-weight:700;padding:2px 6px;border:1px solid var(--rule-strong);background:var(--sheet-2)}
-    @media (max-width:860px){.docs-layout{grid-template-columns:1fr}.docs-nav{position:static;border-right:0;border-bottom:1px solid var(--rule);padding-bottom:14px}}
+    .docs-layout{display:grid;grid-template-columns:230px 1fr;gap:48px;padding:44px 24px 80px;align-items:start}
+    .docs-nav{position:sticky;top:80px;display:flex;flex-direction:column;gap:4px;border-right:1px solid var(--border);padding-right:16px}
+    .docs-nav a{color:var(--text-2);text-decoration:none;font-size:13px;padding:6px 10px;border-radius:6px}
+    .docs-nav a:hover{color:var(--text);background:var(--surface-2)}
+    .docs-nav .dn-hdr{font-family:var(--mono);font-size:10px;text-transform:uppercase;letter-spacing:.1em;color:var(--text-3);margin:14px 0 4px 10px;font-weight:700}
+    .docs-main h1{font-family:var(--display);font-size:38px;margin:0 0 12px;letter-spacing:-.03em}
+    .docs-main h2{font-family:var(--display);font-size:23px;margin:40px 0 10px;padding-top:16px;border-top:1px solid var(--border);letter-spacing:-.02em}
+    .docs-main p,.docs-main li{color:var(--text-2);font-size:14.5px;max-width:740px}
+    .docs-pre{background:#0c0c0f;color:#e4e4e7;border:1px solid var(--border-hi);border-radius:9px;padding:14px 16px;font-family:var(--mono);font-size:12px;line-height:1.68;overflow-x:auto;margin:10px 0 18px}
+    .api-tbl{width:100%;border-collapse:collapse;background:var(--surface);border:1px solid var(--border-hi);border-radius:10px;overflow:hidden;font-size:13px;margin:12px 0 22px}
+    .api-tbl th,.api-tbl td{padding:10px 12px;border-bottom:1px solid var(--border);text-align:left;vertical-align:top}
+    .api-tbl th{font-family:var(--mono);font-size:10.5px;text-transform:uppercase;background:var(--surface-2);color:var(--text-3)}
+    .meth{font-family:var(--mono);font-size:10.5px;font-weight:700;padding:2px 6px;border-radius:4px;border:1px solid rgba(16,185,129,0.28);background:var(--emerald-soft);color:var(--emerald-txt)}
+    @media (max-width:860px){.docs-layout{grid-template-columns:1fr}.docs-nav{position:static;border-right:0;border-bottom:1px solid var(--border);padding-bottom:14px}}
   </style>
 </head>
 <body>

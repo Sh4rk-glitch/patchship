@@ -4,6 +4,9 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>PatchShip Console — Self-Maintaining APIs</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/styles.css" />
 </head>
 <body>
@@ -280,7 +283,7 @@
               <strong>Connected Repositories Quota</strong>
               <span class="mono" id="billing-quota-text">0 / 5 used</span>
             </div>
-            <div class="conf-track"><i id="billing-quota-bar" style="width:0%;background:#c93d1b;"></i></div>
+            <div class="conf-track"><i id="billing-quota-bar" style="width:0%;background:#10b981;"></i></div>
             <div class="cards-grid" style="margin-top:20px;" id="billing-plans-grid"></div>
           </div>
         </div>
@@ -362,8 +365,8 @@
         <button class="icon-btn" id="btn-close-paywall">×</button>
       </div>
       <div class="modal-body">
-        <div class="conf-box" style="border-color:#c93d1b;">
-          <div class="mono" style="color:#c93d1b;font-size:11px;font-weight:700;margin-bottom:4px;">HTTP 402 · PLAN LIMIT REACHED</div>
+          <div class="conf-box" style="border-color:rgba(245,158,11,0.45);">
+          <div class="mono" style="color:#fbbf24;font-size:11px;font-weight:700;margin-bottom:4px;">HTTP 402 · PLAN LIMIT REACHED</div>
           <p id="paywall-msg" style="margin:0;font-size:13.5px;"></p>
         </div>
         <div class="muted" id="paywall-mode-hint"></div>

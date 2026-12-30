@@ -115,10 +115,10 @@ function renderCharts() {
   };
   const total = Math.max(1, counts.ready + counts.applied + counts.clean + counts.review);
   const segs = [
-    { key: 'PR Ready / Opened', val: counts.ready, color: '#166534' },
-    { key: 'Applied Locally', val: counts.applied, color: '#141413' },
-    { key: 'Clean (No Hits)', val: counts.clean, color: '#9c988d' },
-    { key: 'Review / Affected', val: counts.review, color: '#c93d1b' },
+    { key: 'PR Ready / Opened', val: counts.ready, color: '#10b981' },
+    { key: 'Applied Locally', val: counts.applied, color: '#e4e4e7' },
+    { key: 'Clean (No Hits)', val: counts.clean, color: '#52525b' },
+    { key: 'Review / Affected', val: counts.review, color: '#f59e0b' },
   ];
   const r = 46;
   const circ = 2 * Math.PI * r;
@@ -132,10 +132,10 @@ function renderCharts() {
 
   document.getElementById('chart-outcomes').innerHTML = `
     <svg width="120" height="120" viewBox="0 0 120 120" style="flex-shrink:0;">
-      <circle cx="60" cy="60" r="${r}" fill="none" stroke="#e8e4da" stroke-width="14"/>
+      <circle cx="60" cy="60" r="${r}" fill="none" stroke="rgba(255,255,255,0.07)" stroke-width="14"/>
       ${arcs}
-      <text x="60" y="57" text-anchor="middle" fill="#141413" font-size="22" font-weight="700" font-family="Georgia,serif">${runs.length}</text>
-      <text x="60" y="73" text-anchor="middle" fill="#5e5c55" font-size="10" font-family="Consolas,monospace">RUNS</text>
+      <text x="60" y="57" text-anchor="middle" fill="#fafafa" font-size="22" font-weight="700" font-family="Space Grotesk,sans-serif">${runs.length}</text>
+      <text x="60" y="73" text-anchor="middle" fill="#8f9099" font-size="10" font-family="JetBrains Mono,monospace">RUNS</text>
     </svg>
     <div class="legend">
       ${segs.map((s) => `
@@ -443,7 +443,7 @@ function renderDrawerTab() {
     }
   } else if (state.drawerTab === 'tests') {
     const pct = typeof run.confidence === 'number' ? Math.round(run.confidence * 100) : 0;
-    const color = pct >= 85 ? '#166534' : pct >= 60 ? '#92400e' : '#991b1b';
+    const color = pct >= 85 ? '#34d399' : pct >= 60 ? '#fbbf24' : '#f87171';
     tabHtml = `
       <div class="conf-box">
         <div style="display:flex;justify-content:space-between;align-items:center;">
@@ -579,10 +579,10 @@ function validateJsonField(textareaId, statusId) {
   try {
     JSON.parse(txt);
     el.textContent = '✓ Valid JSON';
-    el.style.color = '#166534';
+    el.style.color = '#34d399';
   } catch {
     el.textContent = '✗ Invalid JSON';
-    el.style.color = '#991b1b';
+    el.style.color = '#f87171';
   }
 }
 
@@ -773,7 +773,7 @@ document.getElementById('btn-load-gh-repos').addEventListener('click', async () 
       });
     });
   } catch (err) {
-    box.innerHTML = `<div class="muted" style="color:#991b1b;">${esc(err.message)}</div>`;
+    box.innerHTML = `<div class="muted" style="color:#f87171;">${esc(err.message)}</div>`;
   }
 });
 
@@ -952,7 +952,7 @@ async function refreshBilling() {
         btnHtml = `<button class="btn btn-primary btn-sm" data-upgrade-plan="${esc(p.id)}">${p.id === 'enterprise' ? 'Activate Enterprise Preview' : 'Upgrade to Growth'}</button>`;
       }
       return `
-        <div class="campaign-card" style="${isCurrent ? 'border-color:#141413;border-width:2px;' : ''}">
+        <div class="campaign-card" style="${isCurrent ? 'border-color:rgba(16,185,129,0.55);' : ''}">
           <div class="campaign-top">
             <div>
               <h3 class="campaign-title">${esc(p.name)}</h3>
