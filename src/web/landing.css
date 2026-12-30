@@ -294,6 +294,29 @@ code {
   flex: 1;
   min-width: 240px;
 }
+.qs-modes {
+  display: inline-flex;
+  border: 1px solid var(--rule-strong);
+  background: var(--paper);
+  border-radius: 2px;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+.qs-btn {
+  background: transparent;
+  border: 0;
+  border-right: 1px solid var(--rule);
+  padding: 5px 10px;
+  font-family: var(--mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--ink-2);
+  cursor: pointer;
+}
+.qs-btn:last-child { border-right: 0; }
+.qs-btn:hover { color: var(--ink); background: var(--sheet-2); }
+.qs-btn.active { background: var(--ink); color: var(--paper); }
+.hidden { display: none !important; }
 
 /* Sections */
 .section { padding-top: 84px; padding-bottom: 12px; }

@@ -354,27 +354,34 @@
     </div>
   </div>
 
-  <!-- Policy & GitHub Action Modal -->
+  <!-- Policy, CI & Agent Prompt Modal -->
   <div class="modal-backdrop hidden" id="policy-modal">
-    <div class="modal" style="width:min(760px,95vw);">
+    <div class="modal" style="width:min(780px,95vw);">
       <div class="modal-header">
-        <h2 id="policy-title">Policy &amp; CI Config</h2>
+        <h2 id="policy-title">Export Kit</h2>
         <button class="icon-btn" id="btn-close-policy">×</button>
       </div>
-      <div class="modal-body" style="max-height:78vh;overflow-y:auto;">
+      <div class="modal-body" style="max-height:80vh;overflow-y:auto;">
+        <div>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+            <span class="section-title" style="margin:0;">Coding-Agent Prompt (Claude Code / Cursor / Codex)</span>
+            <button class="btn btn-primary btn-sm" id="btn-copy-aprompt">Copy Prompt</button>
+          </div>
+          <div class="terminal" id="policy-prompt-out" style="max-height:190px;"></div>
+        </div>
         <div>
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
             <span class="section-title" style="margin:0;">.patchship.json (Anti-Noise Policy)</span>
             <button class="btn btn-secondary btn-sm" id="btn-copy-pjson">Copy JSON</button>
           </div>
-          <div class="terminal" id="policy-json-out"></div>
+          <div class="terminal" id="policy-json-out" style="max-height:190px;"></div>
         </div>
         <div>
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
             <span class="section-title" style="margin:0;">.github/workflows/patchship.yml</span>
             <button class="btn btn-secondary btn-sm" id="btn-copy-pyaml">Copy Workflow</button>
           </div>
-          <div class="terminal" id="policy-yaml-out"></div>
+          <div class="terminal" id="policy-yaml-out" style="max-height:190px;"></div>
         </div>
       </div>
     </div>
@@ -401,6 +408,7 @@
       <div class="drawer-tabs" id="drawer-tabs">
         <button class="dtab active" data-dtab="diff">Unified Diff</button>
         <button class="dtab" data-dtab="tests">Verification</button>
+        <button class="dtab" data-dtab="checklist">Checklist</button>
         <button class="dtab" data-dtab="pr">PR Preview</button>
         <button class="dtab" data-dtab="audit">Audit Trail</button>
       </div>

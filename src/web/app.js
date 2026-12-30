@@ -235,7 +235,7 @@ function renderCampaigns() {
       <div class="row-actions" style="justify-content:space-between;margin-top:auto;">
         <span class="muted">${c.rules?.length || 0} rule(s)</span>
         <div class="row-actions">
-          <button class="btn btn-secondary btn-sm" data-policy-cmp="${esc(c.id)}">Policy &amp; CI</button>
+          <button class="btn btn-secondary btn-sm" data-policy-cmp="${esc(c.id)}">Export Kit</button>
           <button class="btn btn-secondary btn-sm" data-rollout-cmp="${esc(c.id)}">Roll Out All</button>
           <button class="btn btn-primary btn-sm" data-launch-campaign="${esc(c.id)}">Run…</button>
           <button class="btn btn-danger-ghost btn-sm" data-del-cmp="${esc(c.id)}" title="Delete campaign">×</button>
@@ -451,6 +451,38 @@ function renderDrawerTab() {
       ${run.beforeTest && !run.beforeTest.skipped ? `<div><div class="section-title">Pre-Migration Test Output (${run.beforeTest.ok ? 'PASS' : 'FAIL'} · ${run.beforeTest.durationMs}ms)</div><div class="terminal">${esc((run.beforeTest.stdout + '\n' + run.beforeTest.stderr).trim())}</div></div>` : ''}
       ${run.afterTest && !run.afterTest.skipped ? `<div><div class="section-title">Post-Migration Test Output (${run.afterTest.ok ? 'PASS' : 'FAIL'} · ${run.afterTest.durationMs}ms)</div><div class="terminal">${esc((run.afterTest.stdout + '\n' + run.afterTest.stderr).trim())}</div></div>` : ''}
     `;
+  } else if (state.drawerTab === 'checklist') {
+    const chk = state.activeChecklist;
+    if (!chk) {
+      tabHtml = `<div class="muted">Loading targeted upgrade checklist…</div>`;
+    } else {
+      tabHtml = `
+        <div class="conf-box">
+          <strong>Targeted Pre-Upgrade Checklist</strong>
+          <div class="muted">${chk.applicableCount} of ${chk.totalRules} campaign rule(s) matched this repository (Stripe-Workbench-style endpoint filter — unrelated changes hidden).</div>
+        </div>
+        <div class="timeline">
+          ${chk.items.map((it) => `
+            <div class="timeline-item" style="justify-content:space-between;">
+              <div style="display:flex;gap:9px;align-items:center;">
+                <span class="badge ${it.status === 'migrated' ? 'badge-green' : 'badge-muted'}">${it.status === 'migrated' ? 'MIGRATED' : 'N/A'}</span>
+                <span>${esc(it.description)}</span>
+              </div>
+              <span class="rule-type">${esc(it.type)}</span>
+            </div>
+          `).join('')}
+          ${chk.testCheck ? `
+            <div class="timeline-item" style="justify-content:space-between;">
+              <div style="display:flex;gap:9px;align-items:center;">
+                <span class="badge ${chk.testCheck.status === 'passed' ? 'badge-green' : chk.testCheck.status === 'manual_required' ? 'badge-amber' : 'badge-red'}">${esc(chk.testCheck.status.toUpperCase().replace('_', ' '))}</span>
+                <span>${esc(chk.testCheck.description)}</span>
+              </div>
+              <span class="rule-type">verify</span>
+            </div>
+          ` : ''}
+        </div>
+      `;
+    }
   } else if (state.drawerTab === 'pr') {
     const prTitle = run.pr?.title || `chore(api): migrate ${run.campaignName}`;
     const prBody = run.pr?.body || 'No PR body generated for this run.';
@@ -511,11 +543,19 @@ async function openRunDrawer(runId) {
   try {
     const { run } = await api(`/api/runs/${encodeURIComponent(runId)}`);
     state.activeRun = run;
+    state.activeChecklist = null;
     state.drawerTab = 'diff';
     document.getElementById('drawer-title').textContent = `${run.repoName} — ${run.campaignName}`;
     document.getElementById('drawer-sub').textContent = `Run ${run.id} · ${run.durationMs}ms · Confidence ${typeof run.confidence === 'number' ? Math.round(run.confidence * 100) + '%' : '—'}`;
     renderDrawerTab();
     document.getElementById('run-drawer').classList.remove('hidden');
+    // Fetch targeted checklist in background
+    api(`/api/campaigns/${encodeURIComponent(run.campaignId)}/checklist?runId=${encodeURIComponent(run.id)}`)
+      .then((chk) => {
+        state.activeChecklist = chk;
+        if (state.drawerTab === 'checklist') renderDrawerTab();
+      })
+      .catch(() => {});
   } catch (err) {
     toast(err.message, 'err');
   }
@@ -793,14 +833,24 @@ async function refreshGrowthPanels() {
 let activePolicy = null;
 async function openPolicyModal(campaignId) {
   try {
-    const data = await api(`/api/campaigns/${encodeURIComponent(campaignId)}/policy`);
-    activePolicy = data;
-    document.getElementById('policy-title').textContent = `Policy & CI — ${data.campaignName}`;
+    const [data, promptData] = await Promise.all([
+      api(`/api/campaigns/${encodeURIComponent(campaignId)}/policy`),
+      api(`/api/campaigns/${encodeURIComponent(campaignId)}/agent-prompt`),
+    ]);
+    activePolicy = { ...data, prompt: promptData.prompt };
+    document.getElementById('policy-title').textContent = `Export Kit — ${data.campaignName}`;
+    document.getElementById('policy-prompt-out').textContent = promptData.prompt;
     document.getElementById('policy-json-out').textContent = data.patchshipJson;
     document.getElementById('policy-yaml-out').textContent = data.workflowYaml;
     document.getElementById('policy-modal').classList.remove('hidden');
   } catch (err) { toast(err.message, 'err'); }
 }
+
+document.getElementById('btn-copy-aprompt').addEventListener('click', () => {
+  if (!activePolicy) return;
+  copyText(activePolicy.prompt, 'Coding-agent prompt copied');
+  api('/api/analytics', { method: 'POST', body: JSON.stringify({ event: 'policy_copy' }) }).catch(() => {});
+});
 
 document.getElementById('btn-close-policy').addEventListener('click', () => document.getElementById('policy-modal').classList.add('hidden'));
 document.getElementById('policy-modal').addEventListener('click', (e) => { if (e.target.id === 'policy-modal') e.target.classList.add('hidden'); });

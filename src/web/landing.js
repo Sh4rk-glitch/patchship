@@ -104,10 +104,26 @@ document.querySelectorAll('.tab').forEach((btn) => {
 });
 renderDemo('payflow');
 
+const QS_SNIPPETS = {
+  cli: 'node src/cli.js migrate ./my-app --old v1.openapi.json --new v2.openapi.json',
+  agent: 'Read https://patchship.vercel.app/llms.txt and migrate this repo using deterministic OpenAPI rules without editing test files.',
+  llms: 'https://patchship.vercel.app/llms.txt  (machine-readable index for Claude Code, Cursor & Codex)',
+};
+let activeQs = 'cli';
+document.querySelectorAll('.qs-btn').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    activeQs = btn.dataset.qs;
+    document.querySelectorAll('.qs-btn').forEach((b) => b.classList.toggle('active', b === btn));
+    document.getElementById('cli-sample').textContent = QS_SNIPPETS[activeQs];
+    document.getElementById('btn-open-llms').classList.toggle('hidden', activeQs !== 'llms');
+  });
+});
+
 document.getElementById('btn-copy-cli').addEventListener('click', async (e) => {
   const btn = e.currentTarget;
   try {
-    await navigator.clipboard.writeText(document.getElementById('cli-sample').textContent.trim());
+    const val = activeQs === 'llms' ? 'https://patchship.vercel.app/llms.txt' : QS_SNIPPETS[activeQs];
+    await navigator.clipboard.writeText(val);
     btn.textContent = 'Copied';
     track('cli_copy');
     setTimeout(() => (btn.textContent = 'Copy'), 1600);

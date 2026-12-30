@@ -80,12 +80,19 @@
       </div>
     </section>
 
-    <!-- Full-width ruled CLI bar -->
+    <!-- Full-width Fern/Stripe-style 3-mode Quickstart Bar -->
     <section class="cli-band">
       <div class="wrap cli-inner">
-        <span class="cli-label">TRY FROM TERMINAL</span>
+        <div class="qs-modes" id="qs-modes">
+          <button class="qs-btn active" data-qs="cli">CLI</button>
+          <button class="qs-btn" data-qs="agent">Agent Prompt</button>
+          <button class="qs-btn" data-qs="llms">llms.txt</button>
+        </div>
         <code id="cli-sample">node src/cli.js migrate ./my-app --old v1.openapi.json --new v2.openapi.json</code>
-        <button class="btn btn-paper btn-xs" id="btn-copy-cli">Copy</button>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <a class="btn btn-paper btn-xs hidden" id="btn-open-llms" href="/llms.txt" target="_blank">Open ↗</a>
+          <button class="btn btn-paper btn-xs" id="btn-copy-cli">Copy</button>
+        </div>
       </div>
     </section>
 
@@ -359,10 +366,10 @@
       <div class="mono footer-meta">PATCHSHIP &nbsp;—&nbsp; Self-Maintaining APIs &nbsp;·&nbsp; Zero external runtime deps</div>
       <div class="footer-links">
         <a href="/docs">Docs</a>
+        <a href="/llms.txt">llms.txt</a>
         <a href="/#sandbox">Sandbox</a>
         <a href="/dashboard">Console</a>
         <a href="/dashboard#campaigns">Campaigns</a>
-        <a href="/dashboard#playground">Diff Studio</a>
       </div>
     </div>
   </footer>

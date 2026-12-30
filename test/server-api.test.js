@@ -78,11 +78,29 @@ test('HTTP API serves dashboard, overview, OpenAPI diff, demo suite, and patch d
     assert.ok(diffOut.diff.summary.breakingChanges >= 1);
     assert.ok(diffOut.rules.length >= 1);
 
-    // Public un-gated documentation page
+    // Public un-gated documentation & /llms.txt machine-readable index
     const docsRes = await fetch(`${baseUrl}/docs`);
     assert.equal(docsRes.status, 200);
     const docsHtml = await docsRes.text();
     assert.match(docsHtml, /PatchShip Docs/);
+
+    const llmsRes = await fetch(`${baseUrl}/llms.txt`);
+    assert.equal(llmsRes.status, 200);
+    const llmsTxt = await llmsRes.text();
+    assert.match(llmsTxt, /Self-Maintaining APIs/);
+
+    // Coding-agent prompt & targeted upgrade checklist endpoints
+    const promptRes = await fetch(`${baseUrl}/api/campaigns/cmp_payflow_v1_v2/agent-prompt?repo=acme/checkout`);
+    assert.equal(promptRes.status, 200);
+    const promptData = await promptRes.json();
+    assert.match(promptData.prompt, /acme\/checkout/);
+    assert.match(promptData.prompt, /NEVER modify test files/);
+
+    const chkRes = await fetch(`${baseUrl}/api/campaigns/cmp_payflow_v1_v2/checklist?runId=${encodeURIComponent(firstId)}`);
+    assert.equal(chkRes.status, 200);
+    const chkData = await chkRes.json();
+    assert.ok(chkData.totalRules >= 5);
+    assert.ok(chkData.testCheck);
 
     // Live interactive sandbox rewrite endpoint
     const sbRes = await fetch(`${baseUrl}/api/sandbox/rewrite`, {

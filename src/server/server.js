@@ -14,6 +14,7 @@ import { applyRulesToContent } from '../core/patcher.js';
 import { createUnifiedDiff } from '../core/diff.js';
 import { generateGithubActionWorkflow, generatePatchshipConfig } from '../core/policy.js';
 import { createGrowthStore } from '../core/events.js';
+import { buildLlmsTxt, generateAgentPrompt, generateTargetedChecklist } from '../core/agent-kit.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -144,6 +145,14 @@ export function createAppServer({ store = createStore(), growth = createGrowthSt
     const method = (req.method || 'GET').toUpperCase();
 
     try {
+      // --- Public /llms.txt (Fern/Stripe-style machine-readable index for AI agents) ---
+      if (pathname === '/llms.txt' && method === 'GET') {
+        const hostHeader = req.headers.host || 'patchship.vercel.app';
+        const proto = req.headers['x-forwarded-proto'] || (hostHeader.startsWith('127.') ? 'http' : 'https');
+        res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8' });
+        return res.end(buildLlmsTxt({ baseUrl: `${proto}://${hostHeader}` }));
+      }
+
       // --- API routes ---
       if (pathname === '/api/health' && method === 'GET') {
         const llm = detectLlmProvider();
@@ -293,6 +302,28 @@ export function createAppServer({ store = createStore(), growth = createGrowthSt
           totalSitesFixed: results.reduce((s, r) => s + (r.patch?.totalReplacements || 0), 0),
         };
         return sendJson(res, 201, { campaignId: cmp.id, campaignName: cmp.name, mode, summary, runs: results });
+      }
+
+      // --- Fern/Stripe-style Coding Agent Prompt & Targeted Upgrade Checklist ---
+      const cmpPromptMatch = pathname.match(/^\/api\/campaigns\/([^/]+)\/agent-prompt$/);
+      if (cmpPromptMatch && method === 'GET') {
+        const cmp = store.getCampaign(decodeURIComponent(cmpPromptMatch[1]));
+        if (!cmp) return sendError(res, 404, 'Campaign not found.');
+        const repoName = url.searchParams.get('repo') || null;
+        return sendJson(res, 200, {
+          campaignId: cmp.id,
+          campaignName: cmp.name,
+          prompt: generateAgentPrompt(cmp, repoName),
+        });
+      }
+
+      const cmpChecklistMatch = pathname.match(/^\/api\/campaigns\/([^/]+)\/checklist$/);
+      if (cmpChecklistMatch && method === 'GET') {
+        const cmp = store.getCampaign(decodeURIComponent(cmpChecklistMatch[1]));
+        if (!cmp) return sendError(res, 404, 'Campaign not found.');
+        const runId = url.searchParams.get('runId');
+        const run = runId ? store.getRun(runId) : null;
+        return sendJson(res, 200, generateTargetedChecklist(cmp, run));
       }
 
       // --- Anti-noise .patchship.json + GitHub Action generator ---
