@@ -125,7 +125,76 @@ test('HTTP API serves dashboard, overview, OpenAPI diff, demo suite, and patch d
     assert.match(policy.patchshipJson, /neverModifyTests/);
     assert.match(policy.workflowYaml, /actions\/checkout@v4/);
 
-    // Batch campaign rollout endpoint
+    // --- Real Paywall & Billing Enforcement Lifecycle ---
+    const b0 = await fetch(`${baseUrl}/api/billing/status`).then((r) => r.json());
+    assert.equal(b0.plan, 'starter');
+    assert.equal(b0.limits.maxRepos, 5);
+    assert.equal(b0.features.batchRollout, false);
+
+    // 1. Starter plan BLOCKS batch rollout with HTTP 402
+    const blockedRollout = await fetch(`${baseUrl}/api/campaigns/cmp_payflow_v1_v2/rollout`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ mode: 'scan' }),
+    });
+    assert.equal(blockedRollout.status, 402);
+    const blockedJson = await blockedRollout.json();
+    assert.equal(blockedJson.code, 'PLAN_LIMIT_FEATURE');
+    assert.equal(blockedJson.requiredPlan, 'growth');
+
+    // 2. Starter plan allows up to 5 repos (3 seeded + 2 new), BLOCKS 6th with HTTP 402
+    for (const n of [4, 5]) {
+      const rAdd = await fetch(`${baseUrl}/api/repos`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ kind: 'github', name: `org/repo-${n}`, githubOwner: 'org', githubRepo: `repo-${n}` }),
+      });
+      assert.equal(rAdd.status, 201);
+    }
+    const r6Blocked = await fetch(`${baseUrl}/api/repos`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ kind: 'github', name: 'org/repo-6', githubOwner: 'org', githubRepo: 'repo-6' }),
+    });
+    assert.equal(r6Blocked.status, 402);
+    const r6Json = await r6Blocked.json();
+    assert.equal(r6Json.code, 'PLAN_LIMIT_REPOS');
+
+    // 3. Upgrade via checkout -> activate (sandbox mode when STRIPE_SECRET_KEY unset)
+    const chkOut = await fetch(`${baseUrl}/api/billing/checkout`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ plan: 'growth' }),
+    }).then((r) => r.json());
+    assert.equal(chkOut.mode, 'sandbox');
+
+    const activated = await fetch(`${baseUrl}/api/billing/activate`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ plan: 'growth' }),
+    }).then((r) => r.json());
+    assert.equal(activated.plan, 'growth');
+    assert.equal(activated.features.batchRollout, true);
+
+    // 4. Growth plan unlocks 6th repo AND batch campaign rollout!
+    const r6Ok = await fetch(`${baseUrl}/api/repos`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ kind: 'github', name: 'org/repo-6', githubOwner: 'org', githubRepo: 'repo-6' }),
+    });
+    assert.equal(r6Ok.status, 201);
+    const added6 = (await r6Ok.json()).repo;
+
+    // Clean up added github dummy repos so rollout scans the 3 real local sample repos
+    const allRepos = (await fetch(`${baseUrl}/api/repos`).then((r) => r.json())).repos;
+    for (const rp of allRepos) {
+      if (rp.kind === 'github') {
+        await fetch(`${baseUrl}/api/repos/${encodeURIComponent(rp.id)}`, { method: 'DELETE' });
+      }
+    }
+    assert.ok(added6.id);
+
+    // Batch campaign rollout endpoint now succeeds with 201 on Growth
     const rolloutRes = await fetch(`${baseUrl}/api/campaigns/cmp_payflow_v1_v2/rollout`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -136,6 +205,10 @@ test('HTTP API serves dashboard, overview, OpenAPI diff, demo suite, and patch d
     assert.equal(rollout.summary.reposTargeted, 3);
     assert.equal(rollout.summary.affected, 2);
     assert.equal(rollout.summary.clean, 1);
+
+    // 5. Downgrade returns workspace back to Starter
+    const down = await fetch(`${baseUrl}/api/billing/downgrade`, { method: 'POST' }).then((r) => r.json());
+    assert.equal(down.plan, 'starter');
 
     // Waitlist signup & duplicate handling + analytics tracking
     const wl1 = await fetch(`${baseUrl}/api/waitlist`, {

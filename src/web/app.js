@@ -14,6 +14,7 @@ const VIEW_META = {
   campaigns: ['Migration Campaigns', 'Compiled OpenAPI diffs and endpoint-scoped codemod rules ready to roll out across consumer repos.'],
   repos: ['Connected Repositories', 'Attach local folders or browse and connect GitHub repositories in one click.'],
   playground: ['OpenAPI Diff Studio', 'Compare any two OpenAPI 3.x specs to detect breaking changes and save as a campaign.'],
+  billing: ['Billing & Plan', 'Real server-side plan limits, repo quotas, batch rollout entitlements, and Stripe checkout.'],
   setup: ['Setup & Keys', 'Connect your own local .env keys to unlock live GitHub PRs and optional LLM fallback repair.'],
 };
 
@@ -46,7 +47,15 @@ async function api(url, opts = {}) {
     ...opts,
   });
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.error || `Request failed (${res.status})`);
+  if (!res.ok) {
+    if (res.status === 402) {
+      openPaywallModal(data.error || 'Upgrade your plan to use this feature.', data.requiredPlan || 'growth');
+    }
+    const err = new Error(data.error || `Request failed (${res.status})`);
+    err.status = res.status;
+    err.data = data;
+    throw err;
+  }
   return data;
 }
 
@@ -63,6 +72,7 @@ function switchView(name) {
     loadStudioPreset('payflow');
   }
   if (name === 'setup') refreshGrowthPanels();
+  if (name === 'billing') refreshBilling();
 }
 
 function statusBadge(status) {
@@ -236,7 +246,7 @@ function renderCampaigns() {
         <span class="muted">${c.rules?.length || 0} rule(s)</span>
         <div class="row-actions">
           <button class="btn btn-secondary btn-sm" data-policy-cmp="${esc(c.id)}">Export Kit</button>
-          <button class="btn btn-secondary btn-sm" data-rollout-cmp="${esc(c.id)}">Roll Out All</button>
+          <button class="btn btn-secondary btn-sm" data-rollout-cmp="${esc(c.id)}">${state.billing?.features?.batchRollout ? 'Roll Out All' : 'Roll Out All (Growth)'}</button>
           <button class="btn btn-primary btn-sm" data-launch-campaign="${esc(c.id)}">Run…</button>
           <button class="btn btn-danger-ghost btn-sm" data-del-cmp="${esc(c.id)}" title="Delete campaign">×</button>
         </div>
@@ -266,7 +276,7 @@ function renderCampaigns() {
         toast(err.message, 'err');
       } finally {
         btn.disabled = false;
-        btn.textContent = 'Roll Out All';
+        btn.textContent = state.billing?.features?.batchRollout ? 'Roll Out All' : 'Roll Out All (Growth)';
       }
     });
   });
@@ -355,6 +365,7 @@ function renderAll() {
         await api(`/api/repos/${encodeURIComponent(btn.dataset.delRepo)}`, { method: 'DELETE' });
         toast('Repository removed');
         await refreshAll();
+        refreshBilling();
       } catch (err) {
         toast(err.message, 'err');
       }
@@ -725,7 +736,9 @@ document.getElementById('repo-form').addEventListener('submit', async (e) => {
     await api('/api/repos', { method: 'POST', body: JSON.stringify(payload) });
     e.currentTarget.reset();
     document.getElementById('repo-kind').dispatchEvent(new Event('change'));
-    await refreshAll(); toast('Repository connected');
+    await refreshAll();
+    refreshBilling();
+    toast('Repository connected');
   } catch (err) { toast(err.message, 'err'); }
 });
 
@@ -865,7 +878,149 @@ document.getElementById('btn-copy-pyaml').addEventListener('click', () => {
   api('/api/analytics', { method: 'POST', body: JSON.stringify({ event: 'policy_copy' }) }).catch(() => {});
 });
 
-refreshAll()
+// --- Real Billing, Paywall & Checkout Flow ---
+let pendingUpgradePlan = 'growth';
+
+function openPaywallModal(message, requiredPlan = 'growth') {
+  pendingUpgradePlan = requiredPlan === 'enterprise' ? 'enterprise' : 'growth';
+  document.getElementById('paywall-msg').textContent = message;
+  const stripeOn = Boolean(state.billing?.stripeConfigured);
+  document.getElementById('paywall-mode-hint').textContent = stripeOn
+    ? 'Live Stripe Checkout is active — you will be redirected to Stripe to complete payment.'
+    : 'Running in labeled sandbox billing mode (STRIPE_SECRET_KEY unset). No real card is charged.';
+  document.getElementById('btn-paywall-upgrade').textContent =
+    pendingUpgradePlan === 'enterprise' ? 'Request Enterprise Pilot' : 'Upgrade to Growth ($499/mo)';
+  document.getElementById('paywall-modal').classList.remove('hidden');
+}
+
+function closePaywallModal() {
+  document.getElementById('paywall-modal').classList.add('hidden');
+}
+
+async function startPlanUpgrade(planId) {
+  try {
+    const res = await api('/api/billing/checkout', {
+      method: 'POST',
+      body: JSON.stringify({ plan: planId }),
+    });
+    if (res.mode === 'stripe' && res.url) {
+      location.href = res.url;
+      return;
+    }
+    if (planId === 'enterprise' && res.mode === 'contact') {
+      location.href = res.pilotUrl || '/#pilot';
+      return;
+    }
+    // Sandbox activation (explicitly labeled — only allowed server-side when STRIPE_SECRET_KEY is unset)
+    await api('/api/billing/activate', {
+      method: 'POST',
+      body: JSON.stringify({ plan: planId }),
+    });
+    closePaywallModal();
+    await refreshBilling();
+    await refreshAll();
+    toast(`Activated ${planId.toUpperCase()} plan (sandbox mode — no card charged)`);
+  } catch (err) {
+    toast(err.message, 'err');
+  }
+}
+
+async function refreshBilling() {
+  try {
+    const b = await api('/api/billing/status');
+    state.billing = b;
+    document.getElementById('nav-plan-badge').textContent = b.plan.toUpperCase();
+    document.getElementById('billing-active-badge').textContent = `${b.planName.toUpperCase()} · ${b.mode.toUpperCase()}`;
+    document.getElementById('billing-active-badge').className = `badge ${b.plan === 'starter' ? 'badge-muted' : 'badge-green'}`;
+    document.getElementById('billing-mode-note').textContent = b.stripeConfigured
+      ? 'Live Stripe Billing enabled — upgrades verify payment directly with Stripe.'
+      : 'Sandbox Billing Mode (STRIPE_SECRET_KEY unset) — paywall enforcement is 100% real; test upgrades charge no card.';
+    const used = b.limits.reposUsed;
+    const max = b.limits.maxRepos;
+    const pct = Math.min(100, Math.round((used / max) * 100));
+    document.getElementById('billing-quota-text').textContent = `${used} / ${max >= 10000 ? '∞' : max} connected repos`;
+    document.getElementById('billing-quota-bar').style.width = `${pct}%`;
+
+    document.getElementById('billing-plans-grid').innerHTML = b.allPlans.map((p) => {
+      const isCurrent = p.id === b.plan;
+      let btnHtml = '';
+      if (isCurrent) {
+        btnHtml = `<span class="badge badge-green">Current Plan</span>`;
+      } else if (p.id === 'starter') {
+        btnHtml = `<button class="btn btn-secondary btn-sm" data-downgrade-btn>Downgrade to Starter</button>`;
+      } else {
+        btnHtml = `<button class="btn btn-primary btn-sm" data-upgrade-plan="${esc(p.id)}">${p.id === 'enterprise' ? 'Activate Enterprise Preview' : 'Upgrade to Growth'}</button>`;
+      }
+      return `
+        <div class="campaign-card" style="${isCurrent ? 'border-color:#141413;border-width:2px;' : ''}">
+          <div class="campaign-top">
+            <div>
+              <h3 class="campaign-title">${esc(p.name)}</h3>
+              <div class="mono" style="font-size:18px;font-weight:700;margin-top:2px;">${esc(p.priceLabel)}</div>
+            </div>
+            ${btnHtml}
+          </div>
+          <p class="campaign-desc">${esc(p.description)}</p>
+          <div class="rule-list">
+            <div class="rule-item"><span class="badge badge-muted">${p.maxRepos >= 10000 ? '∞' : p.maxRepos}</span><span>Connected repositories</span></div>
+            <div class="rule-item"><span class="badge ${p.features.batchRollout ? 'badge-green' : 'badge-muted'}">${p.features.batchRollout ? 'YES' : 'NO'}</span><span>Batch Roll Out All campaigns</span></div>
+            <div class="rule-item"><span class="badge ${p.features.llmRepair ? 'badge-green' : 'badge-muted'}">${p.features.llmRepair ? 'YES' : 'NO'}</span><span>LLM fallback repair loop</span></div>
+            <div class="rule-item"><span class="badge ${p.features.selfHosted ? 'badge-green' : 'badge-muted'}">${p.features.selfHosted ? 'YES' : 'NO'}</span><span>Self-hosted VPC zero-egress runner</span></div>
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    document.querySelectorAll('[data-upgrade-plan]').forEach((el) => {
+      el.addEventListener('click', () => startPlanUpgrade(el.dataset.upgradePlan));
+    });
+    const downBtn = document.querySelector('[data-downgrade-btn]');
+    if (downBtn) {
+      downBtn.addEventListener('click', async () => {
+        try {
+          await api('/api/billing/downgrade', { method: 'POST' });
+          await refreshBilling();
+          await refreshAll();
+          toast('Switched back to Starter ($0/mo)');
+        } catch (err) { toast(err.message, 'err'); }
+      });
+    }
+
+    document.getElementById('billing-history').innerHTML = b.history?.length
+      ? `<div class="timeline">${b.history.map((h) => `
+          <div class="timeline-item" style="justify-content:space-between;">
+            <span>${esc(h.note)}</span>
+            <span class="badge badge-muted">${esc(h.mode)}</span>
+          </div>
+        `).join('')}</div>`
+      : `<div class="muted">No billing events yet.</div>`;
+  } catch {
+    // non-fatal
+  }
+}
+
+document.getElementById('btn-close-paywall').addEventListener('click', closePaywallModal);
+document.getElementById('btn-cancel-paywall').addEventListener('click', closePaywallModal);
+document.getElementById('btn-view-billing').addEventListener('click', () => { closePaywallModal(); switchView('billing'); });
+document.getElementById('btn-paywall-upgrade').addEventListener('click', () => startPlanUpgrade(pendingUpgradePlan));
+
+// Handle real Stripe Checkout return URL (?checkout=success&session_id=...)
+const qs = new URLSearchParams(location.search);
+if (qs.get('checkout') === 'success' && qs.get('session_id')) {
+  api('/api/billing/activate', {
+    method: 'POST',
+    body: JSON.stringify({ plan: qs.get('plan') || 'growth', sessionId: qs.get('session_id') }),
+  })
+    .then(() => {
+      toast('Payment verified via Stripe — plan upgraded!');
+      history.replaceState({}, '', '/dashboard#billing');
+      refreshBilling();
+      refreshAll();
+    })
+    .catch((err) => toast(err.message, 'err'));
+}
+
+refreshBilling().then(() => refreshAll())
   .then(() => {
     refreshGrowthPanels();
     const initialHash = location.hash.replace(/^#/, '');

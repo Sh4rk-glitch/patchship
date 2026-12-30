@@ -54,6 +54,13 @@
             Diff Studio
           </span>
         </button>
+        <button class="nav-item" data-view="billing">
+          <span class="nav-lbl">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+            Billing &amp; Plan
+          </span>
+          <span class="pill" id="nav-plan-badge">FREE</span>
+        </button>
         <button class="nav-item" data-view="setup">
           <span class="nav-lbl">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
@@ -258,6 +265,34 @@
         <div id="diff-results"></div>
       </section>
 
+      <!-- Billing & Plan View -->
+      <section class="view" id="view-billing">
+        <div class="card mb-20">
+          <div class="card-header">
+            <div>
+              <h2>Current Plan &amp; Usage</h2>
+              <p class="muted" id="billing-mode-note">Loading billing status…</p>
+            </div>
+            <span class="badge badge-blue" id="billing-active-badge">STARTER</span>
+          </div>
+          <div style="padding:18px 20px;">
+            <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px;">
+              <strong>Connected Repositories Quota</strong>
+              <span class="mono" id="billing-quota-text">0 / 5 used</span>
+            </div>
+            <div class="conf-track"><i id="billing-quota-bar" style="width:0%;background:#c93d1b;"></i></div>
+            <div class="cards-grid" style="margin-top:20px;" id="billing-plans-grid"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2>Billing &amp; Entitlement History</h2>
+          </div>
+          <div class="chart-body" id="billing-history"><div class="muted">No events yet.</div></div>
+        </div>
+      </section>
+
       <!-- Setup & Keys View -->
       <section class="view" id="view-setup">
         <div class="card mb-20">
@@ -317,6 +352,28 @@
         </div>
       </section>
     </main>
+  </div>
+
+  <!-- Real 402 Paywall / Upgrade Modal -->
+  <div class="modal-backdrop hidden" id="paywall-modal">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>Upgrade Required</h2>
+        <button class="icon-btn" id="btn-close-paywall">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="conf-box" style="border-color:#c93d1b;">
+          <div class="mono" style="color:#c93d1b;font-size:11px;font-weight:700;margin-bottom:4px;">HTTP 402 · PLAN LIMIT REACHED</div>
+          <p id="paywall-msg" style="margin:0;font-size:13.5px;"></p>
+        </div>
+        <div class="muted" id="paywall-mode-hint"></div>
+        <div class="modal-footer">
+          <button class="btn btn-ghost" id="btn-cancel-paywall">Not now</button>
+          <button class="btn btn-secondary" id="btn-view-billing">View Plans</button>
+          <button class="btn btn-primary" id="btn-paywall-upgrade">Upgrade to Growth ($499/mo)</button>
+        </div>
+      </div>
+    </div>
   </div>
 
   <!-- Migration Runner Modal -->

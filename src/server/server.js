@@ -15,6 +15,7 @@ import { createUnifiedDiff } from '../core/diff.js';
 import { generateGithubActionWorkflow, generatePatchshipConfig } from '../core/policy.js';
 import { createGrowthStore } from '../core/events.js';
 import { buildLlmsTxt, generateAgentPrompt, generateTargetedChecklist } from '../core/agent-kit.js';
+import { createBillingStore, createStripeCheckoutSession, verifyStripeCheckoutSession } from '../core/billing.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -136,7 +137,11 @@ function sanitizeRunForList(run) {
   };
 }
 
-export function createAppServer({ store = createStore(), growth = createGrowthStore(store.dataDir) } = {}) {
+export function createAppServer({
+  store = createStore(),
+  growth = createGrowthStore(store.dataDir),
+  billing = createBillingStore(store.dataDir),
+} = {}) {
   loadEnv();
 
   const server = http.createServer(async (req, res) => {
@@ -162,9 +167,80 @@ export function createAppServer({ store = createStore(), growth = createGrowthSt
           version: '1.0.0',
           nodeVersion: process.version,
           githubTokenConfigured: Boolean(process.env.GITHUB_TOKEN),
+          stripeConfigured: Boolean(process.env.STRIPE_SECRET_KEY),
           llmProvider: llm ? llm.provider : null,
           llmModel: llm ? llm.model : null,
         });
+      }
+
+      // --- Real Billing, Entitlements & 402 Paywall API ---
+      if (pathname === '/api/billing/status' && method === 'GET') {
+        const reposCount = store.load().repos.length;
+        return sendJson(res, 200, billing.getStatus({ reposCount }));
+      }
+
+      if (pathname === '/api/billing/checkout' && method === 'POST') {
+        const body = await readBody(req);
+        const planId = String(body.plan || 'growth');
+        if (!['growth', 'enterprise'].includes(planId)) {
+          return sendError(res, 400, 'Choose `growth` or `enterprise` to upgrade.');
+        }
+        if (planId === 'enterprise') {
+          return sendJson(res, 200, {
+            mode: process.env.STRIPE_SECRET_KEY ? 'contact' : 'sandbox',
+            plan: 'enterprise',
+            message: 'Enterprise uses custom invoicing. Request a pilot on /#pilot or activate sandbox Enterprise preview.',
+            pilotUrl: '/#pilot',
+          });
+        }
+        const hostHeader = req.headers.host || '127.0.0.1:4321';
+        const proto = req.headers['x-forwarded-proto'] || (hostHeader.startsWith('127.') ? 'http' : 'https');
+        if (process.env.STRIPE_SECRET_KEY) {
+          const session = await createStripeCheckoutSession({ planId, baseUrl: `${proto}://${hostHeader}` });
+          return sendJson(res, 200, { mode: 'stripe', plan: planId, url: session.url, sessionId: session.sessionId });
+        }
+        return sendJson(res, 200, {
+          mode: 'sandbox',
+          plan: planId,
+          message: 'Stripe is not configured (STRIPE_SECRET_KEY unset). Confirm to activate Growth in labeled sandbox billing mode — no card charged.',
+        });
+      }
+
+      if (pathname === '/api/billing/activate' && method === 'POST') {
+        const body = await readBody(req);
+        const planId = String(body.plan || 'growth');
+        if (process.env.STRIPE_SECRET_KEY) {
+          // Strict verification against Stripe API when live billing is enabled
+          if (!body.sessionId) {
+            return sendError(res, 402, 'Completed Stripe Checkout sessionId is required when live billing is enabled.');
+          }
+          const verified = await verifyStripeCheckoutSession(body.sessionId);
+          if (!verified?.paid) {
+            return sendError(res, 402, 'Stripe Checkout session has not been paid.');
+          }
+          billing.setPlan(verified.plan, {
+            mode: 'stripe',
+            note: `Activated via Stripe Checkout (${body.sessionId})`,
+            stripeCustomerId: verified.customerId,
+            stripeSubscriptionId: verified.subscriptionId,
+          });
+        } else {
+          billing.setPlan(planId, {
+            mode: 'sandbox',
+            note: `Sandbox upgrade to ${planId} (no card charged — STRIPE_SECRET_KEY unset)`,
+          });
+        }
+        const reposCount = store.load().repos.length;
+        return sendJson(res, 200, billing.getStatus({ reposCount }));
+      }
+
+      if (pathname === '/api/billing/downgrade' && method === 'POST') {
+        billing.setPlan('starter', {
+          mode: process.env.STRIPE_SECRET_KEY ? 'stripe' : 'sandbox',
+          note: 'Downgraded workspace to Starter ($0/mo)',
+        });
+        const reposCount = store.load().repos.length;
+        return sendJson(res, 200, billing.getStatus({ reposCount }));
       }
 
       if (pathname === '/api/config/reload' && method === 'POST') {
@@ -279,9 +355,10 @@ export function createAppServer({ store = createStore(), growth = createGrowthSt
         });
       }
 
-      // --- Batch campaign rollout across ALL connected consumer repos ---
+      // --- Batch campaign rollout across ALL connected consumer repos (Growth+ paywalled!) ---
       const cmpRolloutMatch = pathname.match(/^\/api\/campaigns\/([^/]+)\/rollout$/);
       if (cmpRolloutMatch && method === 'POST') {
+        billing.assertFeature('batchRollout', 'Batch Campaign Rollout ("Roll Out All")', 'growth');
         const cmp = store.getCampaign(decodeURIComponent(cmpRolloutMatch[1]));
         if (!cmp) return sendError(res, 404, 'Campaign not found.');
         const body = await readBody(req);
@@ -387,6 +464,8 @@ export function createAppServer({ store = createStore(), growth = createGrowthSt
 
       if (pathname === '/api/repos' && method === 'POST') {
         const body = await readBody(req);
+        // Server-side paywall quota check
+        billing.assertRepoQuota(store.load().repos.length);
         const kind = body.kind === 'github' ? 'github' : 'local';
         if (kind === 'local') {
           if (!body.localPath || !fs.existsSync(body.localPath)) {
@@ -578,7 +657,11 @@ export function createAppServer({ store = createStore(), growth = createGrowthSt
       res.writeHead(200, { 'Content-Type': MIME_TYPES[ext] || 'application/octet-stream' });
       fs.createReadStream(targetFile).pipe(res);
     } catch (err) {
-      sendError(res, err.status || 500, err.message || 'Internal server error');
+      const payload = { error: err.message || 'Internal server error' };
+      if (err.code) payload.code = err.code;
+      if (err.requiredPlan) payload.requiredPlan = err.requiredPlan;
+      if (err.status === 402) payload.upgradeUrl = '/dashboard#billing';
+      sendJson(res, err.status || 500, payload);
     }
   });
 
