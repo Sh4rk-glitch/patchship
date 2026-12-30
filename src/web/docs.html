@@ -26,20 +26,22 @@
   </style>
 </head>
 <body>
-  <header class="masthead">
-    <div class="wrap masthead-inner">
+  <header class="nav-wrap">
+    <div class="wrap nav">
       <a class="brand" href="/">
-        <span class="brand-glyph">P/S</span>
-        <span class="brand-name">PatchShip</span>
+        <span class="brand-logo" aria-hidden="true">
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="M3 3h4v4H3zM9 9h4v4H9z" fill="#09090b"/><path d="M7 5h3a1 1 0 0 1 1 1v3" stroke="#09090b" stroke-width="1.8" stroke-linecap="round"/></svg>
+        </span>
+        <span class="brand-text">PatchShip</span>
       </a>
-      <nav class="nav">
+      <nav class="nav-links">
         <a href="/">Home</a>
         <a href="/#sandbox">Live Sandbox</a>
         <a href="/#pricing">Pricing</a>
-        <a href="/docs" style="color:var(--ink);font-weight:700">Docs</a>
+        <a href="/docs" style="color:var(--text);font-weight:600">Docs</a>
       </nav>
-      <div class="nav-right">
-        <a class="btn btn-ink btn-sm" href="/dashboard">Open console →</a>
+      <div class="nav-actions">
+        <a class="btn btn-primary btn-sm" href="/dashboard">Open console</a>
       </div>
     </div>
   </header>
@@ -59,7 +61,7 @@
     </aside>
 
     <article class="docs-main">
-      <div class="meta-kicker">DOCUMENTATION &nbsp;/&nbsp; PUBLIC &amp; UN-GATED</div>
+      <div class="sec-label">// DOCUMENTATION · PUBLIC &amp; UN-GATED</div>
       <h1>PatchShip Docs</h1>
       <p>Zero external npm runtime dependencies. Works locally on Node.js 20+ out of the box with deterministic OpenAPI-to-codemod patching, isolated contract verification, and native GitHub pull requests.</p>
 
@@ -148,7 +150,10 @@ node src/cli.js migrate ./path/to/repo --old v1.openapi.json --new v2.openapi.js
 
   <footer class="footer">
     <div class="wrap footer-inner">
-      <div class="mono footer-meta">PATCHSHIP &nbsp;—&nbsp; Public Documentation</div>
+      <div class="footer-brand">
+        <span class="brand-text">PatchShip</span>
+        <span class="muted">Public Documentation</span>
+      </div>
       <div class="footer-links">
         <a href="/">Home</a>
         <a href="/llms.txt">llms.txt</a>
