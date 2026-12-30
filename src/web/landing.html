@@ -1,0 +1,372 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>PatchShip — Automated API Migrations</title>
+  <link rel="stylesheet" href="/landing.css" />
+</head>
+<body>
+  <header class="masthead">
+    <div class="wrap masthead-inner">
+      <a class="brand" href="/">
+        <span class="brand-glyph" aria-hidden="true">P/S</span>
+        <span class="brand-name">PatchShip</span>
+      </a>
+      <nav class="nav">
+        <a href="#workflow">Workflow</a>
+        <a href="#sandbox">Sandbox</a>
+        <a href="#guarantees">Guarantees</a>
+        <a href="#pricing">Pricing</a>
+        <a href="/docs">Docs</a>
+      </nav>
+      <div class="nav-right">
+        <a class="nav-link-mono" href="/dashboard#playground">diff studio</a>
+        <a class="btn btn-ink btn-sm" href="/dashboard">Open console →</a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- Asymmetric split hero -->
+    <section class="hero wrap">
+      <div class="hero-left">
+        <div class="meta-kicker">PATCHSHIP &nbsp;/&nbsp; OPENAPI 3.X MIGRATION RUNNER</div>
+        <h1>API upgrades shouldn’t break your customers.</h1>
+        <p class="hero-lead">
+          When you deprecate an endpoint, auth header, or model ID, PatchShip diffs your OpenAPI spec, rewrites opted-in consumer repositories, runs their real test suite in isolation, and opens a clean pull request.
+        </p>
+
+        <div class="hero-actions">
+          <a class="btn btn-ink" href="/dashboard">Open live console</a>
+          <a class="btn btn-paper" href="#workflow">See how it runs</a>
+        </div>
+
+        <dl class="hero-ledger" id="live-ledger">
+          <div>
+            <dt>Verified pass rate</dt>
+            <dd id="live-pass-rate">100%</dd>
+          </div>
+          <div>
+            <dt>Call sites rewritten</dt>
+            <dd id="live-sites-fixed">23</dd>
+          </div>
+          <div>
+            <dt>Repos audited</dt>
+            <dd id="live-repos">4</dd>
+          </div>
+          <div>
+            <dt>Test files edited</dt>
+            <dd>0</dd>
+          </div>
+        </dl>
+      </div>
+
+      <div class="hero-right">
+        <div class="sheet">
+          <div class="sheet-top">
+            <div class="sheet-tabs" id="showcase-tabs">
+              <button class="tab active" data-demo="payflow">billing.js</button>
+              <button class="tab" data-demo="clearmind">ClearMind</button>
+              <button class="tab" data-demo="novaai">assistant.js</button>
+              <button class="tab" data-demo="peerpath">PeerPath</button>
+            </div>
+            <div class="sheet-badge" id="showcase-badge"></div>
+          </div>
+          <div class="sheet-sub" id="showcase-sub"></div>
+          <div class="diff-body" id="showcase-diff"></div>
+          <div class="sheet-foot" id="showcase-foot"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Full-width ruled CLI bar -->
+    <section class="cli-band">
+      <div class="wrap cli-inner">
+        <span class="cli-label">TRY FROM TERMINAL</span>
+        <code id="cli-sample">node src/cli.js migrate ./my-app --old v1.openapi.json --new v2.openapi.json</code>
+        <button class="btn btn-paper btn-xs" id="btn-copy-cli">Copy</button>
+      </div>
+    </section>
+
+    <!-- Editorial horizontal workflow ledger (NOT 3 icon cards) -->
+    <section class="wrap section" id="workflow">
+      <div class="section-head-left">
+        <div class="meta-kicker">01 &nbsp;/&nbsp; WORKFLOW</div>
+        <h2>Three deterministic steps. No hand-waving.</h2>
+      </div>
+
+      <div class="ledger-rows">
+        <article class="lrow">
+          <div class="lrow-idx">Step 01</div>
+          <div class="lrow-main">
+            <h3>Diff the API contract</h3>
+            <p>Pass your old and new OpenAPI 3.x specs. PatchShip detects replaced routes, HTTP method changes, auth scheme moves (<code>X-API-Key</code> → <code>Bearer</code>), renamed request/response fields, and retired model enums.</p>
+          </div>
+          <div class="lrow-code"><code>patchship diff v1.json v2.json</code></div>
+        </article>
+
+        <article class="lrow">
+          <div class="lrow-idx">Step 02</div>
+          <div class="lrow-main">
+            <h3>Patch &amp; verify inside an isolated copy</h3>
+            <p>Every target repository is copied into a temporary workspace. Endpoint-scoped rules rewrite application code while test files are strictly locked out. Pre- and post-migration tests run to prove the fix works.</p>
+          </div>
+          <div class="lrow-code"><code>before: FAIL (exit 1)<br/>after:  PASS (269ms)</code></div>
+        </article>
+
+        <article class="lrow">
+          <div class="lrow-idx">Step 03</div>
+          <div class="lrow-main">
+            <h3>Deliver an auditable PR &amp; HTML report</h3>
+            <p>Each migration outputs a standard unified <code>.patch</code>, confidence score, raw stdout/stderr logs, and a standalone HTML report—or opens a pull request directly via the GitHub REST API.</p>
+          </div>
+          <div class="lrow-code"><code>POST /repos/:owner/:repo/pulls</code></div>
+        </article>
+      </div>
+    </section>
+
+    <!-- Live Interactive Sandbox (no login, hits real /api/sandbox/rewrite) -->
+    <section class="wrap section" id="sandbox">
+      <div class="section-head-left">
+        <div class="meta-kicker">01.5 &nbsp;/&nbsp; LIVE SANDBOX</div>
+        <h2>Paste code. Watch the migration engine run live.</h2>
+        <p class="body-muted">No login, no disk writes. Runs PatchShip’s real deterministic codemod rules on the server and returns an exact unified diff.</p>
+      </div>
+
+      <div class="sandbox-box">
+        <div class="sandbox-bar">
+          <div class="sandbox-presets">
+            <span class="cli-label">PRESET</span>
+            <button class="tab active" data-sb="payflow">PayFlow v1</button>
+            <button class="tab" data-sb="gemini">Gemini 1.5 Flash</button>
+            <button class="tab" data-sb="novaai">NovaAI v1</button>
+          </div>
+          <button class="btn btn-ink btn-sm" id="btn-sb-run">Run rewrite →</button>
+        </div>
+        <div class="sandbox-grid">
+          <div class="sandbox-pane">
+            <div class="pane-head">Input snippet (editable)</div>
+            <textarea id="sb-input" rows="13" spellcheck="false"></textarea>
+          </div>
+          <div class="sandbox-pane sandbox-pane-out">
+            <div class="pane-head">
+              <span>Live unified diff</span>
+              <span class="mono" id="sb-meta">Ready</span>
+            </div>
+            <div class="diff-body" id="sb-output" style="min-height:240px;"></div>
+            <div class="sb-rules" id="sb-rules"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Asymmetric engineering guarantees -->
+    <section class="wrap section" id="guarantees">
+      <div class="asym-grid">
+        <div class="asym-sticky">
+          <div class="meta-kicker">02 &nbsp;/&nbsp; ENGINEERING</div>
+          <h2>Built for engineers who read the diff before hitting merge.</h2>
+          <p class="body-muted">
+            Most automated refactoring tools fail because they touch unrelated lines, swallow test failures, or invent plausible-looking edits. PatchShip treats every migration like a compiler pass.
+          </p>
+        </div>
+
+        <div class="spec-stack">
+          <div class="spec-block">
+            <div class="spec-title">Endpoint-scoped rules prevent collateral rewrites</div>
+            <p>In PayFlow v2, <code>/v2/payments</code> expects <code>amount.value</code> while <code>/v2/payments/refunds</code> expects <code>amount_minor</code>. Rules match exact URL-segment boundaries so sibling routes never collide.</p>
+            <pre class="spec-pre"><span class="d">- amount_cents: amountCents</span>    // POST /v1/charges
+<span class="a">+ amount: { value: amountCents }</span> // POST /v2/payments
+
+<span class="d">- amount_cents: amountMinor</span>    // POST /v1/refunds
+<span class="a">+ amount_minor: amountMinor</span>    // POST /v2/payments/refunds</pre>
+          </div>
+
+          <div class="spec-block">
+            <div class="spec-title">Provider-prefixed &amp; gateway model IDs</div>
+            <p>Real apps rarely pass bare strings. Our scanner handles exact IDs, OpenRouter-style prefixes, and REST URLs without touching distinct sibling models.</p>
+            <pre class="spec-pre"><span class="a">✓</span> "google/gemini-1.5-flash"  →  "google/gemini-2.5-flash"
+<span class="a">✓</span> "openai/gpt-4o-mini"       →  "openai/gpt-4.1-mini"
+<span class="n">–</span> "gemini-1.5-flash-8b"      →  left untouched</pre>
+          </div>
+
+          <div class="spec-block">
+            <div class="spec-title">Honest confidence scoring</div>
+            <p>Confidence isn’t a marketing number. Without a runnable test suite, scores stay capped and flagged for manual review.</p>
+            <table class="mini-table">
+              <thead><tr><th>Condition</th><th>Score</th><th>Status</th></tr></thead>
+              <tbody>
+                <tr><td>Real tests failed before &amp; passed after, 0 hits left</td><td class="mono">99%</td><td class="t-ok">PR Ready</td></tr>
+                <tr><td>Clean patch, 0 hits left, no test suite in repo</td><td class="mono">66%</td><td class="t-warn">Manual review</td></tr>
+                <tr><td>Post-migration tests still failing</td><td class="mono">≤52%</td><td class="t-err">Needs review</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="spec-block">
+            <div class="spec-title">Zero external data egress by default</div>
+            <p>Core OpenAPI diffing, scanning, codemods, and verification run entirely on your machine with zero npm runtime dependencies. LLM fallback repair (Anthropic, OpenAI, or Gemini) only runs if deterministic rules leave failing tests and you supply your own key.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Plain newspaper comparison table -->
+    <section class="wrap section" id="compare">
+      <div class="section-head-left">
+        <div class="meta-kicker">03 &nbsp;/&nbsp; COMPARISON</div>
+        <h2>Where PatchShip sits in the stack.</h2>
+      </div>
+
+      <div class="table-frame">
+        <table class="cmp-table">
+          <thead>
+            <tr>
+              <th>Job to be done</th>
+              <th>Dependabot / Renovate</th>
+              <th>Stainless / Fern / Speakeasy</th>
+              <th class="col-ours">PatchShip</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Detects OpenAPI v1 → v2 breaking changes</td>
+              <td class="dim">No</td>
+              <td>Yes</td>
+              <td class="col-ours"><strong>Yes</strong></td>
+            </tr>
+            <tr>
+              <td>Generates provider SDK packages</td>
+              <td class="dim">No</td>
+              <td>Yes</td>
+              <td class="dim">No (different layer)</td>
+            </tr>
+            <tr>
+              <td>Rewrites downstream consumer app code</td>
+              <td class="dim">Version bumps only</td>
+              <td class="dim">Stops at SDK</td>
+              <td class="col-ours"><strong>Yes — full PR</strong></td>
+            </tr>
+            <tr>
+              <td>Verifies tests fail before &amp; pass after</td>
+              <td class="dim">External CI only</td>
+              <td class="dim">No</td>
+              <td class="col-ours"><strong>Yes — isolated sandbox</strong></td>
+            </tr>
+            <tr>
+              <td>Campaign rollout + HTML audit report</td>
+              <td class="dim">No</td>
+              <td class="dim">No</td>
+              <td class="col-ours"><strong>Yes</strong></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Straightforward ruled pricing -->
+    <section class="wrap section" id="pricing">
+      <div class="section-head-left">
+        <div class="meta-kicker">04 &nbsp;/&nbsp; PRICING</div>
+        <h2>Simple, repo-based pricing.</h2>
+      </div>
+
+      <div class="pricing-ledger">
+        <div class="price-row">
+          <div class="pr-name"><strong>Starter</strong><span class="mono dim">For local testing &amp; indie APIs</span></div>
+          <div class="pr-desc">Unlimited OpenAPI diffs, local CLI, isolated test verification, HTML reports, up to 5 GitHub repos.</div>
+          <div class="pr-cost">$0<small>/mo</small></div>
+          <div><a class="btn btn-paper btn-sm" href="/dashboard">Start free</a></div>
+        </div>
+        <div class="price-row price-row-active">
+          <div class="pr-name"><strong>Growth</strong><span class="mono dim">For devtool teams retiring v1</span></div>
+          <div class="pr-desc">Up to 100 connected consumer repos, automated GitHub PR campaigns, optional LLM repair, confidence gates.</div>
+          <div class="pr-cost">$499<small>/mo</small></div>
+          <div><a class="btn btn-ink btn-sm" href="/dashboard">Open console</a></div>
+        </div>
+        <div class="price-row">
+          <div class="pr-name"><strong>Enterprise</strong><span class="mono dim">For regulated ecosystems</span></div>
+          <div class="pr-desc">Self-hosted VPC zero-egress runner, unlimited repos, custom AST codemods, SSO, retention policies, SLA.</div>
+          <div class="pr-cost">Custom</div>
+          <div><a class="btn btn-paper btn-sm" href="/dashboard#setup">Self-host setup</a></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Interactive ROI / Buyer Value Calculator -->
+    <section class="wrap section" id="roi">
+      <div class="roi-box">
+        <div class="roi-left">
+          <div class="meta-kicker">FOR API &amp; DEVTOOL TEAMS</div>
+          <h2>Why engineering leaders pay to retire v1 faster.</h2>
+          <p class="body-muted">Every breaking release generates dozens of migration tickets, stalled upgrades, and extra infra cost keeping deprecated servers alive. Estimate your annual impact:</p>
+
+          <div class="roi-controls">
+            <label class="roi-ctrl">
+              <span>Customer repos calling your API <strong class="mono" id="roi-repos-lbl">60</strong></span>
+              <input type="range" id="roi-repos" min="5" max="500" step="5" value="60" />
+            </label>
+            <label class="roi-ctrl">
+              <span>Breaking releases per year <strong class="mono" id="roi-breaks-lbl">2</strong></span>
+              <input type="range" id="roi-breaks" min="1" max="6" step="1" value="2" />
+            </label>
+          </div>
+        </div>
+        <div class="roi-right">
+          <div class="roi-stat">
+            <span>Customer eng hours saved / yr</span>
+            <strong id="roi-hours">480 hrs</strong>
+          </div>
+          <div class="roi-stat">
+            <span>Est. support &amp; migration cost saved</span>
+            <strong id="roi-dollars">$72,000</strong>
+          </div>
+          <div class="roi-stat">
+            <span>Avg. v1 deprecation window</span>
+            <strong>Weeks, not quarters</strong>
+          </div>
+          <div class="roi-foot mono dim">Assumes ~4 hrs manual migration + review per affected repo per breaking release at $150/hr blended eng cost.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Grounded bottom CTA + Real Early-Access Pilot Signup -->
+    <section class="wrap cta-band" id="pilot">
+      <div style="max-width:480px;">
+        <div class="meta-kicker">FREE PILOT FOR API TEAMS</div>
+        <h2>We’ll migrate your next deprecation for free.</h2>
+        <p class="body-muted">Leave your email and API docs/OpenAPI link. We’ll run a read-only campaign preview and send back verified PR diffs and an HTML proof report.</p>
+      </div>
+      <form class="pilot-form" id="waitlist-form">
+        <input type="email" id="wl-email" required placeholder="founder@company.com" />
+        <div class="pilot-row">
+          <input type="text" id="wl-company" placeholder="Company / API name" />
+          <input type="text" id="wl-repos" placeholder="Est. customer repos" />
+        </div>
+        <input type="url" id="wl-url" placeholder="OpenAPI spec or docs URL (optional)" />
+        <div class="hero-actions" style="margin-top:4px;">
+          <button type="submit" class="btn btn-ink" id="btn-wl-submit">Request free pilot</button>
+          <a class="btn btn-paper" href="/dashboard">Open console →</a>
+        </div>
+        <div class="mono" id="wl-msg" style="font-size:12px;"></div>
+      </form>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap footer-inner">
+      <div class="mono footer-meta">PATCHSHIP &nbsp;—&nbsp; Self-Maintaining APIs &nbsp;·&nbsp; Zero external runtime deps</div>
+      <div class="footer-links">
+        <a href="/docs">Docs</a>
+        <a href="/#sandbox">Sandbox</a>
+        <a href="/dashboard">Console</a>
+        <a href="/dashboard#campaigns">Campaigns</a>
+        <a href="/dashboard#playground">Diff Studio</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="/landing.js"></script>
+</body>
+</html>

@@ -1,0 +1,61 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "NovaAI API",
+    "version": "2.0.0",
+    "description": "Responses API v2"
+  },
+  "servers": [
+    { "url": "https://api.novaai.dev/v2" }
+  ],
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer"
+      }
+    }
+  },
+  "paths": {
+    "/v2/responses": {
+      "post": {
+        "operationId": "createResponse",
+        "summary": "Generate structured response",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["model", "max_output_tokens"],
+                "properties": {
+                  "model": {
+                    "type": "string",
+                    "enum": ["nova-chat-2", "nova-chat-2-mini"]
+                  },
+                  "input": { "type": "string" },
+                  "max_output_tokens": { "type": "integer" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Response object",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "output_text": { "type": "string" }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

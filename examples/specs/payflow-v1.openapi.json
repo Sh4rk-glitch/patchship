@@ -1,0 +1,125 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "PayFlow API",
+    "version": "1.4.0",
+    "description": "Legacy Payments API v1"
+  },
+  "servers": [
+    { "url": "https://api.payflow.dev/v1" }
+  ],
+  "components": {
+    "securitySchemes": {
+      "apiKeyAuth": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "X-API-Key",
+        "x-replaced-by": "bearerAuth"
+      }
+    }
+  },
+  "security": [{ "apiKeyAuth": [] }],
+  "paths": {
+    "/v1/charges": {
+      "post": {
+        "operationId": "createPayment",
+        "summary": "Create a customer payment charge",
+        "x-replaced-by": "POST /v2/payments",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["amount_cents", "currency", "customer_id"],
+                "properties": {
+                  "amount_cents": {
+                    "type": "integer",
+                    "x-renamed-to": "amount.value"
+                  },
+                  "currency": { "type": "string" },
+                  "customer_id": {
+                    "type": "string",
+                    "x-renamed-to": "payer_id"
+                  },
+                  "description": { "type": "string" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Charge created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "charge_id": {
+                      "type": "string",
+                      "x-renamed-to": "payment_id"
+                    },
+                    "amount_cents": {
+                      "type": "integer",
+                      "x-renamed-to": "amount_minor"
+                    },
+                    "status": { "type": "string" }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/refunds": {
+      "post": {
+        "operationId": "createRefund",
+        "summary": "Refund a charge",
+        "x-replaced-by": "POST /v2/payments/refunds",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["charge_id", "amount_cents"],
+                "properties": {
+                  "charge_id": {
+                    "type": "string",
+                    "x-renamed-to": "payment_id"
+                  },
+                  "amount_cents": {
+                    "type": "integer",
+                    "x-renamed-to": "amount_minor"
+                  },
+                  "reason": { "type": "string" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Refund created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "refund_id": { "type": "string" },
+                    "charge_id": {
+                      "type": "string",
+                      "x-renamed-to": "payment_id"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

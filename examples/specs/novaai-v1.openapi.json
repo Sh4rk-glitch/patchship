@@ -1,0 +1,74 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "NovaAI API",
+    "version": "1.0.0",
+    "description": "Legacy Completions API"
+  },
+  "servers": [
+    { "url": "https://api.novaai.dev/v1" }
+  ],
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer"
+      }
+    }
+  },
+  "paths": {
+    "/v1/completions": {
+      "post": {
+        "operationId": "createResponse",
+        "summary": "Generate text completion",
+        "x-replaced-by": "POST /v2/responses",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["model", "max_tokens"],
+                "properties": {
+                  "model": {
+                    "type": "string",
+                    "enum": ["nova-chat-1", "nova-chat-2"],
+                    "x-replacement-map": {
+                      "nova-chat-1": "nova-chat-2"
+                    }
+                  },
+                  "prompt": {
+                    "type": "string",
+                    "x-renamed-to": "input"
+                  },
+                  "max_tokens": {
+                    "type": "integer",
+                    "x-renamed-to": "max_output_tokens"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Completion response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "completion_text": {
+                      "type": "string",
+                      "x-renamed-to": "output_text"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

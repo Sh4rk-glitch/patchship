@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>PatchShip Documentation — Self-Maintaining APIs</title>
+  <link rel="stylesheet" href="/landing.css" />
+  <style>
+    .docs-layout{display:grid;grid-template-columns:230px 1fr;gap:48px;padding:44px 28px 80px;align-items:start}
+    .docs-nav{position:sticky;top:84px;display:flex;flex-direction:column;gap:6px;border-right:1px solid var(--rule);padding-right:18px}
+    .docs-nav a{color:var(--ink-2);text-decoration:none;font-size:13px;padding:5px 8px;border-left:2px solid transparent}
+    .docs-nav a:hover{color:var(--ink);border-left-color:var(--accent);background:var(--sheet-2)}
+    .docs-nav .dn-hdr{font-family:var(--mono);font-size:10px;text-transform:uppercase;letter-spacing:.1em;color:var(--ink-3);margin:14px 0 4px 8px;font-weight:700}
+    .docs-main h1{font-family:var(--serif);font-size:38px;margin:0 0 12px;letter-spacing:-.02em}
+    .docs-main h2{font-family:var(--serif);font-size:24px;margin:44px 0 10px;padding-top:16px;border-top:1px solid var(--rule)}
+    .docs-main h3{font-family:var(--mono);font-size:13px;color:var(--accent);margin:20px 0 6px}
+    .docs-main p,.docs-main li{color:var(--ink-2);font-size:14.5px;max-width:740px}
+    .docs-pre{background:#1a1917;color:#f0ede6;border:1px solid var(--ink);padding:14px 16px;font-family:var(--mono);font-size:12px;line-height:1.65;overflow-x:auto;margin:10px 0 18px}
+    .api-tbl{width:100%;border-collapse:collapse;background:var(--sheet);border:1px solid var(--ink);font-size:13px;margin:12px 0 22px}
+    .api-tbl th,.api-tbl td{padding:10px 12px;border-bottom:1px solid var(--rule);text-align:left;vertical-align:top}
+    .api-tbl th{font-family:var(--mono);font-size:10.5px;text-transform:uppercase;background:var(--sheet-2);color:var(--ink-3)}
+    .meth{font-family:var(--mono);font-size:10.5px;font-weight:700;padding:2px 6px;border:1px solid var(--rule-strong);background:var(--sheet-2)}
+    @media (max-width:860px){.docs-layout{grid-template-columns:1fr}.docs-nav{position:static;border-right:0;border-bottom:1px solid var(--rule);padding-bottom:14px}}
+  </style>
+</head>
+<body>
+  <header class="masthead">
+    <div class="wrap masthead-inner">
+      <a class="brand" href="/">
+        <span class="brand-glyph">P/S</span>
+        <span class="brand-name">PatchShip</span>
+      </a>
+      <nav class="nav">
+        <a href="/">Home</a>
+        <a href="/#sandbox">Live Sandbox</a>
+        <a href="/#pricing">Pricing</a>
+        <a href="/docs" style="color:var(--ink);font-weight:700">Docs</a>
+      </nav>
+      <div class="nav-right">
+        <a class="btn btn-ink btn-sm" href="/dashboard">Open console →</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap docs-layout">
+    <aside class="docs-nav">
+      <div class="dn-hdr">Getting started</div>
+      <a href="#quickstart">Quickstart</a>
+      <a href="#cli">CLI Reference</a>
+      <div class="dn-hdr">Specifications</div>
+      <a href="#openapi-ext">OpenAPI Extensions</a>
+      <a href="#policy">.patchship.json Policy</a>
+      <a href="#github-action">GitHub Action CI</a>
+      <div class="dn-hdr">Reference</div>
+      <a href="#rest-api">REST API Endpoints</a>
+      <a href="#security">Security &amp; Zero-Egress</a>
+    </aside>
+
+    <article class="docs-main">
+      <div class="meta-kicker">DOCUMENTATION &nbsp;/&nbsp; PUBLIC &amp; UN-GATED</div>
+      <h1>PatchShip Docs</h1>
+      <p>Zero external npm runtime dependencies. Works locally on Node.js 20+ out of the box with deterministic OpenAPI-to-codemod patching, isolated contract verification, and native GitHub pull requests.</p>
+
+      <h2 id="quickstart">Quickstart</h2>
+      <p>Run the full automated suite, execute the end-to-end sample migrations, and launch the local console in three commands:</p>
+      <pre class="docs-pre">node --test test/*.test.js
+node src/cli.js demo
+node src/server/server.js   # http://127.0.0.1:4321</pre>
+      <p>On Windows PowerShell where <code>npm.ps1</code> is disabled, double-click <code>start.bat</code> or run <code>npm.cmd start</code>.</p>
+
+      <h2 id="cli">CLI Reference</h2>
+      <pre class="docs-pre"># Diff two OpenAPI 3.x specs and print detected breaking changes + rules
+node src/cli.js diff examples/specs/payflow-v1.openapi.json examples/specs/payflow-v2.openapi.json
+
+# Read-only scan of any local repository
+node src/cli.js scan ./path/to/repo --old v1.openapi.json --new v2.openapi.json
+
+# Full isolated migration (copy -> baseline test -> patch -> verify test -> PR bundle)
+node src/cli.js migrate ./path/to/repo --old v1.openapi.json --new v2.openapi.json
+
+# Apply verified edits back to the target directory
+node src/cli.js migrate ./path/to/repo --old v1.openapi.json --new v2.openapi.json --apply</pre>
+
+      <h2 id="openapi-ext">OpenAPI Extensions</h2>
+      <p>Standard OpenAPI 3.x diffs detect removed endpoints, type changes, required fields, and auth header shifts automatically. Add optional vendor hints for unambiguous automated rewrites:</p>
+      <table class="api-tbl">
+        <thead><tr><th>Extension</th><th>Where</th><th>Effect</th></tr></thead>
+        <tbody>
+          <tr><td class="mono">x-replaced-by</td><td>Operation / securityScheme</td><td>Maps a deprecated endpoint (e.g. <code>POST /v2/payments</code>) or auth scheme to its replacement.</td></tr>
+          <tr><td class="mono">x-renamed-to</td><td>Request / response property</td><td>Renames flat keys (<code>customer_id</code> → <code>payer_id</code>) or wraps nested paths (<code>amount_cents</code> → <code>amount.value</code>).</td></tr>
+          <tr><td class="mono">x-replacement-map</td><td>Enum schema property</td><td>Upgrades retired enum/model IDs (<code>"gemini-1.5-flash": "gemini-2.5-flash"</code>), preserving provider prefixes like <code>google/</code>.</td></tr>
+          <tr><td class="mono">@patchship-ignore-file</td><td>Comment in test files</td><td>Locks files out of scanning and patching so verification tests can never be altered.</td></tr>
+        </tbody>
+      </table>
+
+      <h2 id="policy">.patchship.json Anti-Noise Policy</h2>
+      <p>Developers ignore Dependabot PRs because of spam, missing ownership, and unverified broken builds. Every campaign generates a drop-in <code>.patchship.json</code> policy (inside <strong>Console → Campaigns → Policy &amp; CI</strong>):</p>
+      <pre class="docs-pre">{
+  "version": 1,
+  "mode": "deterministic-first",
+  "safety": {
+    "isolateWorkspace": true,
+    "neverModifyTests": true,
+    "requireIdempotentPatch": true,
+    "confidenceThreshold": 0.9,
+    "autoMergeWhenGreen": false
+  },
+  "noiseControl": {
+    "groupMigrations": true,
+    "skipUnreachableRepos": true,
+    "ignorePaths": ["node_modules/**", "dist/**", "build/**"],
+    "reviewers": ["@platform-team"]
+  }
+}</pre>
+
+      <h2 id="github-action">GitHub Action CI Integration</h2>
+      <p>Open <strong>Console → Campaigns → Policy &amp; CI</strong> to copy a ready-to-commit <code>.github/workflows/patchship.yml</code> workflow that triggers automatically whenever <code>openapi*.json</code> changes on a pull request.</p>
+
+      <h2 id="rest-api">REST API Endpoints</h2>
+      <table class="api-tbl">
+        <thead><tr><th>Method</th><th>Path</th><th>Purpose</th></tr></thead>
+        <tbody>
+          <tr><td><span class="meth">GET</span></td><td class="mono">/api/health</td><td>Service status, Node version, and configured integrations (never returns secrets).</td></tr>
+          <tr><td><span class="meth">GET</span></td><td class="mono">/api/overview</td><td>Live KPIs, campaigns, connected repos, and recent runs.</td></tr>
+          <tr><td><span class="meth">POST</span></td><td class="mono">/api/diff</td><td>Diffs <code>{ oldSpec, newSpec }</code> and returns breaking changes + compiled rules.</td></tr>
+          <tr><td><span class="meth">POST</span></td><td class="mono">/api/sandbox/rewrite</td><td>Runs real deterministic rules on pasted code with zero disk writes.</td></tr>
+          <tr><td><span class="meth">POST</span></td><td class="mono">/api/campaigns/:id/rollout</td><td>Batch-executes a campaign across all connected repos (grouped PR summary).</td></tr>
+          <tr><td><span class="meth">GET</span></td><td class="mono">/api/campaigns/:id/policy</td><td>Generates <code>.patchship.json</code> and GitHub Actions YAML.</td></tr>
+          <tr><td><span class="meth">POST</span></td><td class="mono">/api/runs</td><td>Executes a single scan or isolated migration run.</td></tr>
+          <tr><td><span class="meth">GET</span></td><td class="mono">/api/runs/:id/report</td><td>Standalone shareable HTML verification report.</td></tr>
+          <tr><td><span class="meth">GET</span></td><td class="mono">/api/runs/:id/patch</td><td>Downloads unified <code>.patch</code> file.</td></tr>
+          <tr><td><span class="meth">POST</span></td><td class="mono">/api/runs/:id/open-pr</td><td>Opens a real GitHub pull request using your local <code>GITHUB_TOKEN</code>.</td></tr>
+          <tr><td><span class="meth">POST</span></td><td class="mono">/api/waitlist</td><td>Saves early-access pilot signup persistently to <code>data/waitlist.json</code>.</td></tr>
+        </tbody>
+      </table>
+
+      <h2 id="security">Security &amp; Zero-Egress Guarantee</h2>
+      <ul>
+        <li><strong>Deterministic first:</strong> OpenAPI diffing, scanning, codemods, and diff generation execute strictly locally with zero outbound model API calls.</li>
+        <li><strong>Isolated workspace:</strong> Repositories are copied into <code>data/runs/&lt;id&gt;/work</code> before any edit runs; source folders are untouched unless <code>--apply</code> is explicitly passed.</li>
+        <li><strong>Path-traversal protection:</strong> <code>applyFileChangesToLocalRepo()</code> refuses any write path outside the target repository root.</li>
+        <li><strong>Secret isolation:</strong> Tokens live strictly in your gitignored <code>.env</code> file and are never returned to client JavaScript.</li>
+      </ul>
+    </article>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap footer-inner">
+      <div class="mono footer-meta">PATCHSHIP &nbsp;—&nbsp; Public Documentation</div>
+      <div class="footer-links">
+        <a href="/">Home</a>
+        <a href="/dashboard">Console</a>
+        <a href="/dashboard#playground">Diff Studio</a>
+      </div>
+    </div>
+  </footer>
+  <script>
+    fetch('/api/analytics', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ event: 'docs_view' }) }).catch(() => {});
+  </script>
+</body>
+</html>

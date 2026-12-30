@@ -1,0 +1,14 @@
+{
+  "id": "novaai-v1-to-v2",
+  "notes": "Supplemental manifest for NovaAI v1 -> v2 migration",
+  "rules": [
+    {
+      "id": "rule_nova_env_version",
+      "type": "replace_enum_value",
+      "description": "Upgrade deprecated model ID \"nova-chat-1\" -> \"nova-chat-2\"",
+      "from": "nova-chat-1",
+      "to": "nova-chat-2",
+      "confidence": 0.99
+    }
+  ]
+}

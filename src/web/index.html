@@ -1,0 +1,415 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>PatchShip Console — Self-Maintaining APIs</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="shell">
+    <aside class="sidebar">
+      <a class="brand" href="/" title="Back to PatchShip Landing Page">
+        <div class="brand-mark">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18"/><path d="M5 10l7-7 7 7"/><path d="M7 17h10"/></svg>
+        </div>
+        <div>
+          <div class="brand-name">PatchShip</div>
+          <div class="brand-sub">Migration Console</div>
+        </div>
+      </a>
+
+      <button class="cmd-trigger" id="btn-cmdk">
+        <span class="cmd-left">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          Quick jump…
+        </span>
+        <kbd>Ctrl K</kbd>
+      </button>
+
+      <nav class="nav">
+        <button class="nav-item active" data-view="overview">
+          <span class="nav-lbl">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+            Overview
+          </span>
+        </button>
+        <button class="nav-item" data-view="campaigns">
+          <span class="nav-lbl">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+            Campaigns
+          </span>
+          <span class="pill" id="nav-campaigns-count">0</span>
+        </button>
+        <button class="nav-item" data-view="repos">
+          <span class="nav-lbl">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><path d="M13 6h3a2 2 0 0 1 2 2v7"/><line x1="6" y1="9" x2="6" y2="21"/></svg>
+            Repositories
+          </span>
+          <span class="pill" id="nav-repos-count">0</span>
+        </button>
+        <button class="nav-item" data-view="playground">
+          <span class="nav-lbl">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+            Diff Studio
+          </span>
+        </button>
+        <button class="nav-item" data-view="setup">
+          <span class="nav-lbl">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+            Setup &amp; Keys
+          </span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="env-row" id="env-github"><span class="dot"></span><span>GitHub: Checking…</span></div>
+        <div class="env-row" id="env-llm"><span class="dot dot-muted"></span><span>Engine: Deterministic</span></div>
+        <a class="back-link" href="/docs">Open Documentation ↗</a>
+        <a class="back-link" href="/">← Public Landing Page</a>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div>
+          <h1 id="page-title">Overview</h1>
+          <p class="subtitle" id="page-subtitle">Automated OpenAPI diffs, isolated contract verification, and ready-to-merge upgrade PRs.</p>
+        </div>
+        <div class="topbar-actions">
+          <button class="btn btn-secondary" id="btn-run-demo">Run Demo Suite</button>
+          <button class="btn btn-primary" id="btn-open-runner">+ New Migration</button>
+        </div>
+      </header>
+
+      <!-- Overview View -->
+      <section class="view active" id="view-overview">
+        <div class="metrics-grid" id="metrics-grid"></div>
+
+        <div class="charts-grid">
+          <div class="card chart-card">
+            <div class="card-header">
+              <h2>Run Verification Breakdown</h2>
+              <span class="muted">Live run outcomes</span>
+            </div>
+            <div class="chart-body donut-layout" id="chart-outcomes"></div>
+          </div>
+          <div class="card chart-card">
+            <div class="card-header">
+              <h2>Breaking Changes by Category</h2>
+              <span class="muted">Across active campaigns</span>
+            </div>
+            <div class="chart-body" id="chart-categories"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header header-wrap">
+            <div>
+              <h2>Migration &amp; Scan Runs</h2>
+              <p class="muted">Click any row to inspect line-numbered unified diffs, test logs, PR preview, and audit trail.</p>
+            </div>
+            <div class="toolbar">
+              <input class="search-input" id="runs-search" placeholder="Search repo or campaign…" />
+              <div class="filter-pills" id="runs-filters">
+                <button class="fp active" data-filter="all">All</button>
+                <button class="fp" data-filter="ready">PR Ready</button>
+                <button class="fp" data-filter="applied">Applied</button>
+                <button class="fp" data-filter="clean">Clean</button>
+                <button class="fp" data-filter="scan">Scan</button>
+              </div>
+              <button class="btn btn-ghost btn-sm" id="btn-reset-demo">Reset Demo</button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="table">
+              <thead>
+                <tr>
+                  <th>Repository</th>
+                  <th>Campaign</th>
+                  <th>Mode</th>
+                  <th>Verification</th>
+                  <th>Diff</th>
+                  <th>Confidence</th>
+                  <th>Status</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody id="runs-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- Campaigns View -->
+      <section class="view" id="view-campaigns">
+        <div class="view-toolbar">
+          <input class="search-input" id="campaigns-search" placeholder="Filter campaigns…" />
+          <button class="btn btn-primary btn-sm" id="btn-new-campaign">+ Create from OpenAPI Spec</button>
+        </div>
+        <div class="cards-grid" id="campaigns-grid"></div>
+      </section>
+
+      <!-- Repos View -->
+      <section class="view" id="view-repos">
+        <div class="card mb-20">
+          <div class="card-header">
+            <div>
+              <h2>Connect a Repository</h2>
+              <p class="muted">Attach a local folder or any GitHub repository (public repos scan even without a token).</p>
+            </div>
+            <button class="btn btn-secondary btn-sm" id="btn-load-gh-repos">Browse My GitHub Repos</button>
+          </div>
+          <form id="repo-form" class="form-grid">
+            <div class="field">
+              <label>Source Kind</label>
+              <select name="kind" id="repo-kind">
+                <option value="local">Local Repository Path</option>
+                <option value="github">GitHub Repository (owner/repo)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Display Name</label>
+              <input name="name" placeholder="acme/checkout-service" />
+            </div>
+            <div class="field" id="field-local-path">
+              <label>Local Directory Path</label>
+              <input name="localPath" placeholder="C:\path\to\repo" />
+            </div>
+            <div class="field hidden" id="field-gh-owner">
+              <label>GitHub Owner</label>
+              <input name="githubOwner" placeholder="Sh4rk-glitch" />
+            </div>
+            <div class="field hidden" id="field-gh-repo">
+              <label>GitHub Repo</label>
+              <input name="githubRepo" placeholder="ClearMind" />
+            </div>
+            <div class="field">
+              <label>Custom Test Command (optional)</label>
+              <input name="testCommand" placeholder="auto-detect (node --test / pytest)" />
+            </div>
+            <div class="field field-end">
+              <button type="submit" class="btn btn-primary">Connect Repository</button>
+            </div>
+          </form>
+          <div id="gh-browser" class="gh-browser hidden"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2>Connected Repositories</h2>
+          </div>
+          <div class="table-wrap">
+            <table class="table">
+              <thead>
+                <tr>
+                  <th>Name</th>
+                  <th>Source</th>
+                  <th>Location</th>
+                  <th>Language</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody id="repos-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- OpenAPI Diff Studio -->
+      <section class="view" id="view-playground">
+        <div class="card mb-20">
+          <div class="card-header header-wrap">
+            <div>
+              <h2>OpenAPI 3.x Diff Studio</h2>
+              <p class="muted">Compare two OpenAPI JSON specs to auto-detect breaking changes and compile executable codemod rules.</p>
+            </div>
+            <div class="row-actions">
+              <select id="studio-preset" class="preset-select">
+                <option value="payflow">Preset: PayFlow v1 → v2</option>
+                <option value="novaai">Preset: NovaAI Deprecation</option>
+              </select>
+              <button class="btn btn-secondary btn-sm" id="btn-load-sample">Load Preset</button>
+              <button class="btn btn-primary btn-sm" id="btn-run-spec-diff">Analyze Diff</button>
+            </div>
+          </div>
+          <div class="split-2">
+            <div class="field">
+              <div class="label-row">
+                <label>Old OpenAPI Spec (JSON)</label>
+                <span class="json-status" id="old-json-status"></span>
+              </div>
+              <textarea id="spec-old" rows="16" spellcheck="false"></textarea>
+            </div>
+            <div class="field">
+              <div class="label-row">
+                <label>New OpenAPI Spec (JSON)</label>
+                <span class="json-status" id="new-json-status"></span>
+              </div>
+              <textarea id="spec-new" rows="16" spellcheck="false"></textarea>
+            </div>
+          </div>
+          <div class="campaign-save-bar">
+            <input id="new-campaign-name" placeholder="Campaign name (e.g., PayFlow API v1 → v2)" />
+            <button class="btn btn-secondary" id="btn-save-campaign">Save as Campaign</button>
+          </div>
+        </div>
+
+        <div id="diff-results"></div>
+      </section>
+
+      <!-- Setup & Keys View -->
+      <section class="view" id="view-setup">
+        <div class="card mb-20">
+          <div class="card-header">
+            <div>
+              <h2>Live Integrations &amp; System Diagnostics</h2>
+              <p class="muted">All secrets remain strictly inside your local <code>.env</code> file — never sent to the browser.</p>
+            </div>
+            <div class="row-actions">
+              <button class="btn btn-secondary btn-sm" id="btn-check-gh">Test GitHub Connection</button>
+              <button class="btn btn-primary btn-sm" id="btn-reload-env">Reload .env</button>
+            </div>
+          </div>
+          <div class="setup-list">
+            <div class="setup-item">
+              <div>
+                <strong>GitHub Personal Access Token (<code>GITHUB_TOKEN</code>)</strong>
+                <div class="muted" id="setup-gh-detail">Enables live PR creation, private repo scanning, and 5,000 req/hr rate limit.</div>
+              </div>
+              <div class="row-actions" style="align-items:center;">
+                <span class="badge badge-muted" id="setup-gh-status">Checking…</span>
+                <a class="btn btn-secondary btn-sm" target="_blank" rel="noopener" href="https://github.com/settings/personal-access-tokens/new">Create Token ↗</a>
+              </div>
+            </div>
+            <div class="setup-item">
+              <div>
+                <strong>LLM Fallback Repair (Optional)</strong>
+                <div class="muted">Add <code>ANTHROPIC_API_KEY</code>, <code>OPENAI_API_KEY</code>, or <code>GEMINI_API_KEY</code> for complex refactors when deterministic rules leave failing tests.</div>
+              </div>
+              <div class="row-actions" style="align-items:center;">
+                <span class="badge badge-muted" id="setup-llm-status">Checking…</span>
+                <a class="btn btn-secondary btn-sm" target="_blank" rel="noopener" href="https://aistudio.google.com/apikey">Gemini Key ↗</a>
+                <a class="btn btn-secondary btn-sm" target="_blank" rel="noopener" href="https://platform.openai.com/api-keys">OpenAI Key ↗</a>
+              </div>
+            </div>
+            <div class="terminal">1. Open C:\Users\shour\.gemini\antigravity\scratch\patchship\.env
+2. Paste your token after GITHUB_TOKEN= (fine-grained: Contents R/W + Pull requests R/W)
+3. Save and click "Reload .env" — no server restart required.</div>
+          </div>
+        </div>
+
+        <div class="charts-grid">
+          <div class="card">
+            <div class="card-header">
+              <h2>Micro-Conversion Analytics</h2>
+              <span class="muted">Zero-cookie local counts</span>
+            </div>
+            <div class="chart-body" id="analytics-panel"><div class="muted">Loading…</div></div>
+          </div>
+          <div class="card">
+            <div class="card-header">
+              <h2>Early-Access Pilot Leads</h2>
+              <span class="pill" id="waitlist-count">0</span>
+            </div>
+            <div class="chart-body" id="waitlist-panel"><div class="muted">No signups yet.</div></div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Migration Runner Modal -->
+  <div class="modal-backdrop hidden" id="runner-modal">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>Launch Migration Run</h2>
+        <button class="icon-btn" id="btn-close-runner">×</button>
+      </div>
+      <form id="runner-form" class="modal-body">
+        <div class="field">
+          <label>API Migration Campaign</label>
+          <select id="runner-campaign" required></select>
+        </div>
+        <div class="field">
+          <label>Target Repository</label>
+          <select id="runner-repo" required></select>
+        </div>
+        <div class="field">
+          <label>Execution Mode</label>
+          <select id="runner-mode">
+            <option value="migrate">Full Migrate (Isolate → Patch → Test → PR Bundle)</option>
+            <option value="scan">Dry-Run Scan Only (Read-only call-site audit)</option>
+          </select>
+        </div>
+        <label class="checkbox-row">
+          <input type="checkbox" id="runner-apply" />
+          <span>Apply verified patch directly to local repo (off by default)</span>
+        </label>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" id="btn-cancel-runner">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="btn-submit-runner">Run Migration</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Policy & GitHub Action Modal -->
+  <div class="modal-backdrop hidden" id="policy-modal">
+    <div class="modal" style="width:min(760px,95vw);">
+      <div class="modal-header">
+        <h2 id="policy-title">Policy &amp; CI Config</h2>
+        <button class="icon-btn" id="btn-close-policy">×</button>
+      </div>
+      <div class="modal-body" style="max-height:78vh;overflow-y:auto;">
+        <div>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+            <span class="section-title" style="margin:0;">.patchship.json (Anti-Noise Policy)</span>
+            <button class="btn btn-secondary btn-sm" id="btn-copy-pjson">Copy JSON</button>
+          </div>
+          <div class="terminal" id="policy-json-out"></div>
+        </div>
+        <div>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+            <span class="section-title" style="margin:0;">.github/workflows/patchship.yml</span>
+            <button class="btn btn-secondary btn-sm" id="btn-copy-pyaml">Copy Workflow</button>
+          </div>
+          <div class="terminal" id="policy-yaml-out"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Command Palette (Ctrl+K) -->
+  <div class="modal-backdrop hidden" id="cmdk-modal">
+    <div class="cmdk">
+      <input id="cmdk-input" placeholder="Type a command or search runs…" autocomplete="off" />
+      <div class="cmdk-list" id="cmdk-list"></div>
+    </div>
+  </div>
+
+  <!-- Run Detail / Diff Drawer -->
+  <div class="drawer-backdrop hidden" id="run-drawer">
+    <div class="drawer">
+      <div class="drawer-header">
+        <div>
+          <h2 id="drawer-title">Run Details</h2>
+          <p class="muted" id="drawer-sub"></p>
+        </div>
+        <button class="icon-btn" id="btn-close-drawer">×</button>
+      </div>
+      <div class="drawer-tabs" id="drawer-tabs">
+        <button class="dtab active" data-dtab="diff">Unified Diff</button>
+        <button class="dtab" data-dtab="tests">Verification</button>
+        <button class="dtab" data-dtab="pr">PR Preview</button>
+        <button class="dtab" data-dtab="audit">Audit Trail</button>
+      </div>
+      <div class="drawer-body" id="drawer-body"></div>
+    </div>
+  </div>
+
+  <div class="toast-container" id="toasts"></div>
+
+  <script src="/app.js"></script>
+</body>
+</html>

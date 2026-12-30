@@ -1,0 +1,20 @@
+{
+  "name": "patchship",
+  "version": "1.0.0",
+  "description": "Self-Maintaining APIs — Dependabot that rewrites consumer code for breaking API changes, verifies tests pass in an isolated workspace, and opens ready-to-merge PRs.",
+  "type": "module",
+  "bin": {
+    "patchship": "./src/cli.js"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "start": "node src/server/server.js",
+    "dev": "node --watch src/server/server.js",
+    "cli": "node src/cli.js",
+    "demo": "node src/cli.js demo",
+    "test": "node --test test/*.test.js"
+  },
+  "license": "MIT"
+}
